@@ -1,0 +1,7 @@
+# runtime state — ข้อมูลจริงของแต่ละเครื่อง ไม่ commit
+trader/
+*.pyc
+__pycache__/
+.venv/
+node_modules/
+.DS_Store

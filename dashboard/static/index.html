@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProAke Multi-Brain Command Center</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="logo">🧠</div>
+      <div>ProAke Multi-Brain
+        <small>COMMAND CENTER · TRADER MACGAYVER</small>
+      </div>
+    </div>
+    <span class="chip paper" id="paperChip">◆ PAPER TRADING</span>
+    <span class="chip" id="marketChip">🕐 MARKET —</span>
+    <span class="chip live" id="wsChip"><span class="dot"></span>WS</span>
+    <div class="clockbox">
+      <span>NY <b id="clockNY">--:--:--</b></span>
+      <span>BKK <b id="clockBKK">--:--:--</b></span>
+    </div>
+  </header>
+
+  <main>
+    <nav id="sidebar">
+      <div class="nav-sec">ศูนย์บัญชาการ</div>
+      <div class="nav-item active" data-page="page-pipeline">🚀 <span>Pipeline ทำเทรด</span></div>
+      <div class="nav-item" data-page="page-brains">🧠 <span>สมองทั้งหมด (11+3)</span></div>
+      <div class="nav-item" data-page="page-state">📊 <span>สถานะการเทรด</span></div>
+      <div class="nav-sec">Agentic AI Hub</div>
+      <div class="nav-item" data-page="page-agents">🤖 <span>เชื่อมต่อ Agents</span></div>
+      <div class="nav-item" data-page="page-approvals">✋ <span>ศูนย์อนุมัติ</span></div>
+      <div class="nav-sec">พัฒนาต่อเนื่อง</div>
+      <div class="nav-item" data-page="page-tuning">⚙️ <span>ปรับกฎ / Tuning</span></div>
+      <div class="nav-item" data-page="page-journal">📜 <span>Journal (ตรวจย้อนหลัง)</span></div>
+    </nav>
+
+    <div class="center">
+      <!-- ============ PIPELINE ============ -->
+      <section class="page active" id="page-pipeline">
+        <h2>🚀 Pipeline — ศูนย์บัญชาการทำเทรด</h2>
+        <div class="sub">scanner → news → entry → exit → timemachine → budget → risk → broker · หยุดที่ด่านตรวจเสมอ ออเดอร์ต้องมี yes จากคุณก่อนเท่านั้น</div>
+        <div class="panel">
+          <div class="row">
+            <input id="pipeTicker" placeholder="เช่น TSLA" style="width:130px; text-transform:uppercase" value="TSLA">
+            <button class="primary" id="btnPipe">▶ รัน Pipeline เต็มรอบ</button>
+            <button id="btnRefreshSnap" class="mini">↻ รีเฟรชสถานะ</button>
+            <button id="btnDemoSeed" class="mini" title="โหลดข้อมูลตัวอย่างจาก upstream fixtures เพื่อโชว์ทุกการ์ด (ตลาดปิด/ออฟไลน์)">🧪 โหลดข้อมูล DEMO</button>
+            <span class="hint" style="margin-left:6px" id="pipeStatus">พร้อมสั่งงาน</span>
+          </div>
+        </div>
+        <div class="pipeline-rail" id="pipeRail"></div>
+
+        <div class="state-grid" id="pipeStateGrid"></div>
+
+        <div class="panel" style="margin-top:14px">
+          <h3>⚡ สั่งสมองเดี่ยว (ทางลัด)</h3>
+          <div class="hint">รันสมองใด ๆ แบบเดี่ยว — เหมือนกด /trader-scanner ฯลฯ ใน Claude แต่อยู่ที่นี่ ผลลัพธ์ขึ้นในกล่องผลลัพธ์และไหลเข้าไฟล์ trader/ ให้สมองตัวถัดไปใช้ต่อ</div>
+          <div class="row" id="quickCmds"></div>
+        </div>
+      </section>
+
+      <!-- ============ BRAINS ============ -->
+      <section class="page" id="page-brains">
+        <h2>🧠 สมองทั้งหมด — 11 สมองเทรด + 3 สมองบริหาร</h2>
+        <div class="sub">11 สมองมาจาก day-trader-skill (MIT) · 3 สมองบริหารคือ Orchestrator / Sentinel / Meta-Learning ของระบบ multi-brain · กดปุ่มเพื่อสั่งงานตรง ๆ</div>
+        <h3 style="margin:14px 0 10px; font-size:14px; color:var(--accent)">▶ สมองเทรด (ตาม pipeline)</h3>
+        <div class="brain-grid" id="brainGrid"></div>
+        <h3 style="margin:20px 0 10px; font-size:14px; color:var(--accent2)">◆ สมองบริหารระบบ (meta brains)</h3>
+        <div class="brain-grid" id="metaGrid"></div>
+      </section>
+
+      <!-- ============ STATE ============ -->
+      <section class="page" id="page-state">
+        <h2>📊 สถานะการเทรด — ไฟล์ state ที่สมองทุกตัวคุยกันผ่านนี้</h2>
+        <div class="sub">ทุกสมองอ่าน-เขียนไฟล์เดียวกันใน trader/ (scanner เขียน watchlist → entry ใช้ต่อ → … ) ตารางนี้คือของจริงตอนนี้</div>
+        <div class="state-grid" id="stateGrid"></div>
+      </section>
+
+      <!-- ============ AGENTS ============ -->
+      <section class="page" id="page-agents">
+        <h2>🤖 Agentic AI Hub — เชื่อมต่อ Agent ตัวอื่น</h2>
+        <div class="sub">ยื่นบัตรเข้าร่วมให้ Agentic AI Desktop / เว็บอื่น ๆ แล้วสั่งงานได้จากที่นี่ — agent ขาดสิทธิ์อนุมัติออเดอร์เสมอ ทุกการเรียกถูกจดใน journal</div>
+        <div class="panel">
+          <h3>➕ ลงทะเบียน Agent ใหม่</h3>
+          <div class="row">
+            <input id="agName" placeholder="ชื่อ agent เช่น Claude Desktop" style="width:200px">
+            <select id="agKind">
+              <option value="desktop">🖥 desktop</option>
+              <option value="web">🌐 web</option>
+              <option value="mcp">🔌 mcp</option>
+              <option value="cli">⌨️ cli</option>
+              <option value="other">…อื่น ๆ</option>
+            </select>
+            <input id="agDesc" placeholder="ทำอะไรให้ได้ เช่น รัน scan ทุกเช้า" style="width:260px">
+            <button class="primary" id="btnAgAdd">ลงทะเบียน</button>
+          </div>
+        </div>
+        <div id="agentList"></div>
+        <div class="panel">
+          <h3>📡 API สำหรับ agent ภายนอก</h3>
+          <div class="hint">agent ยืนยันตัวด้วย token (แสดงตอนลงทะเบียนครั้งเดียว) แล้วกดรับงาน/รายงานผลผ่าน endpoint เหล่านี้ — ดูเอกสารเต็มใน README</div>
+          <pre class="out">POST /api/agents                      → ลงทะเบียน (ได้ id + token)
+GET  /api/agents/{id}/pull?token=...  → ดึงงานที่สั่งไว้
+POST /api/agents/{id}/result          → รายงานผลงาน
+POST /api/agents/{id}/heartbeat       → บอกว่ายังมีชีวิต
+POST /api/brain/{brain}/{command}     → สั่งสมอง (header X-Agent-Id)</pre>
+        </div>
+      </section>
+
+      <!-- ============ APPROVALS ============ -->
+      <section class="page" id="page-approvals">
+        <h2>✋ ศูนย์อนุมัติ — ทุกอย่างที่รอคำ yes จากคุณ</h2>
+        <div class="sub">ออเดอร์ที่ Risk Brain ผ่านแล้ว / ข้อเสนอปรับกฎจาก Meta Brain — จะไปต่อได้ต่อเมื่อคุณกดอนุมัติที่นี่เท่านั้น (และออเดอร์จริงยังต้องผ่าน yes ชั้นที่สองใน Claude Desktop)</div>
+        <div id="approvalList"></div>
+      </section>
+
+      <!-- ============ TUNING ============ -->
+      <section class="page" id="page-tuning">
+        <h2>⚙️ ปรับปรุงกฎ — Meta Brain เสนอ คุณกดรับ</h2>
+        <div class="sub">ลิมิตเหล่านี้คือกฎเหล็กที่ Risk Brain ใช้กั้นทุกออเดอร์ แก้แล้วมีผลทันที + จด journal ทุกครั้ง</div>
+        <div class="panel">
+          <div class="grid-form" id="tuneForm"></div>
+          <div class="row">
+            <button class="primary" id="btnSaveCfg">💾 บันทึกกฎใหม่</button>
+            <button id="btnLoadCfg">↻ โหลดค่าปัจจุบัน</button>
+            <button id="btnMetaProposal" class="mini">🧠 ให้ Meta Brain เสนอการปรับ</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>🧠 Meta Brain — เรียนรู้จากเทรดที่ผ่านมา</h3>
+          <div class="hint">รวมสถิติผลจริง (win-rate, avg R, odds จาก timemachine) เทียบกับกฎปัจจุบัน แล้วเสนอ tuning เข้าศูนย์อนุมัติ — ไม่มีทางแก้กฎเองอัตโนมัติ</div>
+          <div id="metaStats" class="state-grid"></div>
+        </div>
+      </section>
+
+      <!-- ============ JOURNAL ============ -->
+      <section class="page" id="page-journal">
+        <h2>📜 Journal — ทุกการกระทำของทุกสมองและทุก agent</h2>
+        <div class="sub">append-only ตรวจสอบย้อนหลังได้ 100% (trader/journal.jsonl)</div>
+        <div class="panel" style="padding:8px">
+          <table style="width:100%; border-collapse:collapse; font-family:var(--mono); font-size:11px" id="journalTable"></table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ EVENT FEED ============ -->
+    <aside class="feed-col">
+      <div class="feed-head">
+        <span class="title">🔴 Live Feed</span>
+        <span class="chip" id="feedCount">0</span>
+      </div>
+      <div id="eventFeed"></div>
+      <div class="journal-ticker" id="journalTicker">—</div>
+    </aside>
+  </main>
+</div>
+
+<div id="modal"><div class="modal-box" id="modalBox"></div></div>
+<div id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>
