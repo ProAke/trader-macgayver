@@ -1,0 +1,196 @@
+{
+  "version": "1.0.0",
+  "name": "ProAke Multi-Brain — Trader MacGyver",
+  "brains": [
+    {
+      "id": "scanner",
+      "name_th": "สมองสแกนเนอร์",
+      "name_en": "Scanner Brain",
+      "skill": "trader-scanner",
+      "script": "scan.py",
+      "role": "สแกนหุ้นทั้งตลาดหา setup: ORB, flag, oversold",
+      "inputs": ["universe", "daily closes", "5m bars"],
+      "outputs": ["trader/watchlist.json"],
+      "safety": "read-only",
+      "commands": {
+        "universe": ["python3", "skills/trader-scanner/scan.py", "universe"],
+        "daily": ["python3", "skills/trader-scanner/scan.py", "daily"],
+        "orb": ["python3", "skills/trader-scanner/scan.py", "orb"]
+      }
+    },
+    {
+      "id": "news",
+      "name_th": "สมองข่าว",
+      "name_en": "News Brain",
+      "skill": "trader-news",
+      "script": "news.py",
+      "role": "ติดตามข่าวด่วน + 8-K ทุกตัวใน watchlist",
+      "inputs": ["trader/watchlist.json", "Yahoo RSS", "SEC EDGAR"],
+      "outputs": ["news feed (stdout)", "trader/state/news.json"],
+      "safety": "read-only",
+      "commands": {
+        "watchlist": ["python3", "skills/trader-news/news.py", "--json"],
+        "tickers": ["python3", "skills/trader-news/news.py", "--tickers", "{tickers}", "--hours", "12", "--json"]
+      }
+    },
+    {
+      "id": "entry",
+      "name_th": "สมองจับจังหวะเข้า",
+      "name_en": "Entry Brain",
+      "skill": "trader-entry",
+      "script": "entry.py",
+      "role": "เฝ้าราคาบาร์ต่อบาร์ บอกจังหวะเข้า (triggered/waiting/expired)",
+      "inputs": ["ticker", "1m/5m bars"],
+      "outputs": ["trader/entry.json"],
+      "safety": "read-only",
+      "commands": {
+        "check": ["python3", "skills/trader-entry/entry.py", "check", "{ticker}", "--setup", "orb", "--write", "--json"]
+      }
+    },
+    {
+      "id": "exit",
+      "name_th": "สมองวางแผนออก",
+      "name_en": "Exit Brain",
+      "skill": "trader-exit",
+      "script": "exit.py",
+      "role": "วาง stop + target ก่อนเข้า (OR-mid, 1R/2R)",
+      "inputs": ["trader/entry.json"],
+      "outputs": ["trader/plan.json"],
+      "safety": "plan-only",
+      "commands": {
+        "plan": ["python3", "skills/trader-exit/exit.py", "plan", "--stop", "or-mid", "--target", "1R", "--write", "--json"]
+      }
+    },
+    {
+      "id": "timemachine",
+      "name_th": "สมองไทม์แมชชีน",
+      "name_en": "Time Machine Brain",
+      "skill": "trader-timemachine",
+      "script": "timemachine.py",
+      "role": "จำลอง 10,000 เซสชัน + ย้อนหลังทุกครั้งที่ setup เคยเกิด",
+      "inputs": ["trader/plan.json", "60d 5m bars"],
+      "outputs": ["odds (target/stop/open %)"],
+      "safety": "read-only",
+      "commands": {
+        "run": ["python3", "skills/trader-timemachine/timemachine.py", "run", "--write", "--json"]
+      }
+    },
+    {
+      "id": "budget",
+      "name_th": "สมองงบประมาณ",
+      "name_en": "Budget Brain",
+      "skill": "trader-budget",
+      "script": "size.py",
+      "role": "คำนวณจำนวนหุ้นให้พอดี max loss / งบ / cash buffer",
+      "inputs": ["trader/plan.json", "trader/config.json"],
+      "outputs": ["trader/orders.json (proposal)"],
+      "safety": "proposal-only",
+      "commands": {
+        "size": ["python3", "skills/trader-budget/size.py", "--write", "--json"]
+      }
+    },
+    {
+      "id": "risk",
+      "name_th": "สมองความเสี่ยง (ด่านกั้น)",
+      "name_en": "Risk Brain — Gatekeeper",
+      "skill": "trader-risk",
+      "script": "check.py",
+      "role": "ตรวจทุกออเดอร์เทียบลิมิต PASS/BLOCK — BLOCK คือจบ ไม่ไปต่อ",
+      "inputs": ["trader/orders.json", "trader/config.json"],
+      "outputs": ["trader/state/risk.json (verdicts)"],
+      "safety": "gatekeeper",
+      "commands": {
+        "check": ["python3", "skills/trader-risk/check.py", "--json"]
+      }
+    },
+    {
+      "id": "broker",
+      "name_th": "สมองส่งออเดอร์",
+      "name_en": "Broker Brain",
+      "skill": "trader-broker",
+      "script": "ticket.py",
+      "role": "แสดงตั๋วออเดอร์ รอ yes จากผู้ใช้ 2 ชั้นก่อนส่ง (paper default)",
+      "inputs": ["trader/orders.json", "risk PASS fingerprint"],
+      "outputs": ["ticket + fills → trader/portfolio.json"],
+      "safety": "human-approval-required",
+      "commands": {
+        "show": ["python3", "skills/trader-broker/ticket.py", "show", "--json"]
+      }
+    },
+    {
+      "id": "alerts",
+      "name_th": "สมองแจ้งเตือน",
+      "name_en": "Alerts Brain",
+      "skill": "trader-alerts",
+      "script": "alerts.py",
+      "role": "เตือนเมื่อราคาแตะ stop/target/เวลา flat-by/เปิดตลาด",
+      "inputs": ["trader/plan.json", "Yahoo/Stooq quotes"],
+      "outputs": ["trader/prices.json", "alerts list"],
+      "safety": "read-only",
+      "commands": {
+        "clock": ["python3", "skills/trader-alerts/alerts.py", "clock", "--json"],
+        "list": ["python3", "skills/trader-alerts/alerts.py", "list", "--json"],
+        "check": ["python3", "skills/trader-alerts/alerts.py", "check", "--json"]
+      }
+    },
+    {
+      "id": "analyst",
+      "name_th": "สมองนักวิเคราะห์งบ",
+      "name_en": "Earnings Analyst Brain",
+      "skill": "trader-analyst",
+      "script": "facts.py",
+      "role": "อ่านงบ SEC EDGAR สรุปสิ่งที่เปลี่ยน + เช็กวันรายงาน",
+      "inputs": ["ticker", "SEC XBRL"],
+      "outputs": ["earnings summary"],
+      "safety": "read-only",
+      "commands": {
+        "facts": ["python3", "skills/trader-analyst/facts.py", "--tickers", "{tickers}", "--json"]
+      }
+    },
+    {
+      "id": "pelosi",
+      "name_th": "สมองติดตามสภาคองเกรส",
+      "name_en": "Congress Tracker Brain",
+      "skill": "trader-pelosi",
+      "script": "ptr.py",
+      "role": "อ่าน PTR ของสมาชิกสภาผู้แทนฯ ทันทีที่ยื่น",
+      "inputs": ["House Clerk index"],
+      "outputs": ["PTR rows"],
+      "safety": "read-only",
+      "commands": {
+        "scan": ["python3", "skills/trader-pelosi/ptr.py", "--json"]
+      }
+    }
+  ],
+  "meta_brains": [
+    {
+      "id": "orchestrator",
+      "name_th": "สมองผู้ประสานงาน",
+      "name_en": "Orchestrator Brain",
+      "role": "สั่ง pipeline: scanner → news → entry → exit → timemachine → budget → risk → broker",
+      "safety": "coordinator"
+    },
+    {
+      "id": "sentinel",
+      "name_th": "สมองเฝ้าระวัง",
+      "name_en": "Sentinel Brain",
+      "role": "เฝ้าตลาด/เวลา/ลิมิตตลอดเวลา — หยุด pipeline ทันทีเมื่อเสี่ยงผิดกฎ",
+      "safety": "watchdog"
+    },
+    {
+      "id": "meta",
+      "name_th": "สมองเรียนรู้ (ปรับปรุงตลอดเวลา)",
+      "name_en": "Meta / Learning Brain",
+      "role": "บันทึกทุกเทรด + ผลลัพธ์ → สถิติ win-rate/odds → เสนอปรับกฎ (tuning) ให้ผู้ใช้กดอนุมัติ",
+      "safety": "advisor-only"
+    }
+  ],
+  "pipeline": ["scanner", "news", "entry", "exit", "timemachine", "budget", "risk", "broker"],
+  "safety_rules": [
+    "paper trading เป็นค่าเริ่มต้นเสมอ",
+    "ไม่มีออเดอร์ใดส่งออกไปได้ถ้า Risk Brain BLOCK",
+    "Broker Brain ต้องมี yes จากผู้ใช้ 2 ชั้น (พิมพ์ yes + Allow once)",
+    "Meta Brain เสนอได้ แต่เปลี่ยนกฎต้องผ่านผู้ใช้กดอนุมัติ",
+    "ทุกการกระทำถูกบันทึกใน journal"
+  ]
+}
